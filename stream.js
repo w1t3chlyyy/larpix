@@ -55,13 +55,19 @@ function dispose(deck) {
 }
 function deckFor(track) {
   const el = new Audio();
+  el.crossOrigin = "anonymous";
   const deck = { id: track.id, el, want: false, offset: 0 };
   el.preload = navigator.connection?.saveData ? "metadata" : "auto";
   function nextSource() {
     if (deck.dead) return;
     clearTimeout(deck.timer);
     deck.offset = el.currentTime || deck.offset;
-    const url = deck.urls.shift();
+    let url = deck.urls.shift();
+    if (!url && deck.fallback && !deck.connected) {
+      el.removeAttribute("crossorigin");
+      url = deck.fallback;
+      deck.fallback = null;
+    }
     if (!url) {
       el.pause();
       deck.failed = true;
@@ -97,6 +103,7 @@ function deckFor(track) {
   const init = (urls) => {
     if (!deck.dead) {
       deck.urls = urls.slice();
+      deck.fallback = track.url ? null : urls[0];
       nextSource();
     }
   };

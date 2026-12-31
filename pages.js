@@ -196,6 +196,20 @@ function library() {
   if (hidden.length)
     block(collection, "Скрытые", "heart-off", hidden, "hidden");
 }
+// Confirmed release identifiers for matching tagged imports, not stream URLs.
+const releases = [
+  {
+    artist: "LUFNAEL",
+    title: "Русский паспорт",
+    isrc: "RUA6Y2533132",
+    year: 2025,
+    aliases: [
+      "lufnael russkiy pasport",
+      "луфнаел русский паспорт",
+      "lufnael russkij pasport",
+    ],
+  },
+];
 const results = $("#results"),
   sources = $("#sources");
 let controller;
@@ -235,15 +249,35 @@ function search() {
     return;
   }
   const words = key.split(" ");
+  const release = releases.find((r) =>
+    [
+      r.isrc,
+      r.title,
+      r.artist + " " + r.title,
+      r.title + " " + r.artist,
+      ...r.aliases,
+    ].some((name) => clean(name) === key),
+  );
   function score(t) {
+    if (release && t.isrc?.toUpperCase() === release.isrc) return 6;
+    if (
+      release &&
+      clean(t.title) === clean(release.title) &&
+      clean(t.artist) === clean(release.artist)
+    )
+      return 5;
+
     const artist = clean(t.artist),
       title = clean(t.title),
       full = artist + " " + title;
+    if (t.isrc && clean(t.isrc) === key) return 6;
     if (title === key || artist === key || full === key) return 5;
     if ((" " + full + " ").includes(" " + key + " ")) return 4;
     if (words.every((w) => full.split(" ").includes(w))) return 3;
     if (words.every((w) => full.split(" ").some((part) => part.startsWith(w))))
       return 2;
+    if (t.filename && words.every((w) => clean(t.filename).includes(w)))
+      return 1;
     return 0;
   }
   const known = [
@@ -259,6 +293,30 @@ function search() {
       ...new Map([...known, ...found].map((t) => [t.id, t])).values(),
     ].sort((a, b) => score(b) - score(a));
     grid.replaceChildren();
+    if (release && !all.some((t) => score(t) >= 5)) {
+      msg.textContent = release.artist + " — " + release.title;
+      node(grid, "small", "", release.year + " · " + release.isrc);
+      node(
+        grid,
+        "p",
+        "",
+        error
+          ? "Не удалось проверить доступность записи."
+          : "Полная запись недоступна в каталоге. Можно добавить свой аудиофайл.",
+      );
+      button(
+        grid,
+        "Добавить с устройства",
+        () => $("#files").click(),
+        "upload",
+      ).className = "empty";
+      if (error) button(grid, "Повторить поиск", search, "search");
+      if (all.length) {
+        node(grid, "h3", "related", "Похожие названия");
+        trackGrid(grid, all);
+      }
+      return;
+    }
     if (all.length) {
       msg.textContent = score(all[0]) > 2 ? "Треки" : "Похожие названия";
       trackGrid(grid, all);

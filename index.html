@@ -15,20 +15,18 @@
       signal: AbortSignal.timeout(5500),
     }).catch(() => null);
   </script>
-  <script defer src="catalog.js?v=stream6"></script>
-  <script defer src="stream.js?v=stream6"></script>
-  <script defer src="app.js?v=stream6"></script>
-  <script defer src="pages.js?v=stream6"></script>
-  <script defer src="files.js?v=stream6"></script>
-  <script defer src="waves.js?v=stream6"></script>
-  <link rel="stylesheet" href="style.css?v=stream6" /><link
+  <script defer src="catalog.js?v=prism1"></script>
+  <script defer src="stream.js?v=prism1"></script>
+  <script defer src="app.js?v=prism1"></script>
+  <script defer src="pages.js?v=prism1"></script>
+  <script defer src="vendor/jsmediatags.min.js"></script>
+  <script defer src="files.js?v=prism1"></script>
+  <script defer src="waves.js?v=prism1"></script>
+  <link rel="stylesheet" href="style.css?v=prism1" /><link
     rel="manifest"
     href="manifest.json"
   /><link rel="apple-touch-icon" href="icon.png" />
   <body>
-    <div id="aura" aria-hidden="true">
-      <div><b></b><b></b><b></b></div>
-    </div>
     <header>
       <strong
         ><svg
@@ -60,6 +58,7 @@
         <button id="down" title="Ниже" data-i="chevron-down"></button>
       </aside>
       <section>
+        <canvas id="aura" aria-hidden="true"></canvas>
         <div id="station">
           <i data-i="audio-lines"></i><span>В тренде</span>
         </div>

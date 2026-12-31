@@ -251,6 +251,8 @@ function bindAudio() {
     $("#play").title = audio.paused ? "Слушать" : "Пауза";
   };
   audio.onplaying = () => {
+    window.listenBass?.();
+    active.connected = true;
     clearTimeout(active.timer);
     loading(false);
     prepareNext();

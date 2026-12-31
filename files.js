@@ -23,12 +23,56 @@ function materialize({ file, id }) {
   const name = file.name.replace(/\.[^.]+$/, "");
   const parts = name.split(/\s+[–—-]\s+/);
   const artist = parts.length > 1 ? parts.shift() : "С устройства";
-  return {
+  const track = {
     id,
     url: URL.createObjectURL(file),
     title: parts.join(" — "),
     artist,
+    filename: name,
   };
+  if (window.jsmediatags) {
+    new jsmediatags.Reader(file)
+      .setTagsToRead(["title", "artist", "TSRC", "picture"])
+      .read({
+        onSuccess({ tags }) {
+          if (!local.includes(track)) return;
+          if (typeof tags.title === "string" && tags.title.trim())
+            track.title = tags.title.trim();
+          if (typeof tags.artist === "string" && tags.artist.trim())
+            track.artist = tags.artist.trim();
+          if (typeof tags.TSRC?.data === "string")
+            track.isrc = tags.TSRC.data.trim();
+          const release = releases.find(
+            (r) => r.isrc === track.isrc?.toUpperCase(),
+          );
+          if (release) {
+            track.artist = release.artist;
+            track.title = release.title;
+          }
+          const image = tags.picture;
+          if (
+            image?.data?.length &&
+            image.data.length < 5000000 &&
+            /^image\/(png|jpeg|webp)$/i.test(image.format)
+          ) {
+            track.cover = URL.createObjectURL(
+              new Blob([new Uint8Array(image.data)], { type: image.format }),
+            );
+          }
+          if (current() === track) {
+            $("h1").textContent = $("h1").title = track.title;
+            $(".artist").textContent = track.artist;
+            document.title = track.title + " — " + track.artist + " · Larpix";
+            picture($("#cover"), track);
+            delete $("#back").dataset.song;
+            sync();
+          }
+          repaintLibrary();
+        },
+        onError() {},
+      });
+  }
+  return track;
 }
 function repaintLibrary() {
   if (!collection.hidden) library();
@@ -103,6 +147,7 @@ async function removeFile(t) {
     audio.onpause();
   }
   URL.revokeObjectURL(t.url);
+  if (t.cover) URL.revokeObjectURL(t.cover);
   repaintLibrary();
 }
 restore();
