@@ -4,30 +4,39 @@ let initialUsed = false;
 function fetchTrack(id) {
   const cached = metadata.get(id);
   if (cached && Date.now() - cached.time < 90000) return cached.request;
-  const request = (
-    id === firstId && !cached && !initialUsed
-      ? initialTrack
-      : fetch(api + encodeURIComponent(id), {
-          signal: AbortSignal.timeout(5500),
-        })
-  )
-    .then((res) => {
-      if (!res?.ok) throw Error();
-      return res.json();
-    })
-    .then(({ data }) => {
-      if (!data.is_streamable || data.is_stream_gated) return [];
-      const stream = data.stream;
-      if (!stream?.url) return [api + encodeURIComponent(id) + "/stream"];
-      const u = new URL(stream.url);
-      return [
-        u.href,
-        ...(stream.mirrors || [])
-          .filter((m) => m.startsWith("https://"))
-          .map((m) => new URL(u.pathname + u.search, m).href),
-      ];
-    })
-    .catch(() => [api + encodeURIComponent(id) + "/stream"]);
+  const base = api + encodeURIComponent(id);
+  const request = (async () => {
+    for (const suffix of [
+      "",
+      "?app_name=Larpix",
+      "?app_name=Larpix&include_stream_url=true",
+    ]) {
+      try {
+        const res = await (id === firstId && !initialUsed && !suffix
+          ? initialTrack
+          : fetch(base + suffix, {
+              cache: "no-store",
+              signal: AbortSignal.timeout(3800),
+            }));
+        if (!res?.ok) continue;
+        const { data } = await res.json();
+        if (data.is_streamable === false || data.is_stream_gated) return [];
+        const stream = data.stream;
+        if (!stream?.url) continue;
+        const u = new URL(stream.url);
+        const urls = [u.href];
+        for (const mirror of stream.mirrors || []) {
+          if (typeof mirror !== "string" || !mirror.startsWith("https://"))
+            continue;
+          urls.push(new URL(u.pathname + u.search, mirror).href);
+        }
+        return [...new Set(urls)];
+      } catch {
+        /* Metadata endpoints can return incomplete or expired responses. */
+      }
+    }
+    return [base + "/stream"];
+  })();
   if (id === firstId) initialUsed = true;
   metadata.set(id, { time: Date.now(), request });
   if (metadata.size > 50) metadata.delete(metadata.keys().next().value);
