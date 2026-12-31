@@ -1,8 +1,8 @@
 const $ = (s) => document.querySelector(s);
-const audio = new Audio(),
-  dialog = $("dialog"),
+let audio = new Audio();
+const dialog = $("dialog"),
   panel = $("article");
-const api = "https://api.audius.co/v1/tracks/";
+
 const names = [
   "В тренде",
   "Хип-хоп",
@@ -12,9 +12,17 @@ const names = [
   "Альтернатива",
   "Хаус",
 ];
-const saved = (key) => JSON.parse(localStorage.getItem("lp-" + key) || "[]");
-const save = (key, list) =>
+const saved = (key) =>
+  JSON.parse(localStorage.getItem("lp-" + key) || "[]").filter((t) => !t.embed);
+const save = (key, list) => {
+  if (key === "likes" || key === "history")
+    localStorage.setItem(
+      key === "likes" ? "lp-localLikes" : "lp-localHistory",
+      JSON.stringify(list.filter((t) => t.url).map((t) => t.id)),
+    );
+
   localStorage.setItem("lp-" + key, JSON.stringify(list.filter((t) => !t.url)));
+};
 let likes = saved("likes"),
   recent = saved("history"),
   hidden = saved("hidden"),
@@ -170,14 +178,22 @@ function load(autoplay = true) {
   const genre = mixes.findIndex((m) => has(m, t));
   if (genre >= 0) rotate(genre);
   $("#station span").textContent =
-    names[genre] || (t.url ? "Моя музыка" : "Audius");
+    names[genre] || (t.url ? "Моя музыка" : "Из поиска");
   $("h1").textContent = $("h1").title = t.title;
   document.title = t.title + " — " + t.artist + " · Larpix";
-  const artist = $(".meta a");
+  const artist = $(".meta .artist");
   artist.textContent = t.artist;
-  if (t.path) artist.href = "https://audius.co" + t.path;
-  else artist.removeAttribute("href");
   picture($("#cover"), t);
+  if (t.cover)
+    $("#cover").onerror = () => {
+      const cover = $("#cover");
+      cover.onerror = () => {
+        cover.onerror = null;
+        cover.src = "mountain.jpg";
+      };
+      const u = new URL(t.cover);
+      cover.src = "https://v.monophonic.digital" + u.pathname;
+    };
   if ("mediaSession" in navigator && "MediaMetadata" in window)
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t.title,
@@ -186,7 +202,7 @@ function load(autoplay = true) {
     });
   liked();
   save("queue", [...queue.slice(pos), ...queue.slice(0, pos)]);
-  audio.src = t.url || api + encodeURIComponent(t.id) + "/stream";
+  switchDeck(t);
   updateTime();
   if (autoplay) play();
 }
@@ -196,32 +212,54 @@ function choose(list, i = 0) {
   pos = i;
   load();
 }
-async function play() {
-  try {
-    await audio.play();
-  } catch (e) {
-    if (e.name !== "AbortError")
-      notify("Трек недоступен. Выберите другой или повторите позже");
+function play() {
+  if (active.failed) {
+    metadata.delete(current().id);
+    switchDeck(current());
   }
+  startDeck(active);
+}
+function pauseDeck() {
+  active.want = false;
+  audio.pause();
+  loading(false);
 }
 function step(d) {
   pos = (pos + d + queue.length) % queue.length;
   load();
 }
-$("#play").onclick = () => (audio.paused ? play() : audio.pause());
-audio.onpause = audio.onplay = () => {
-  document.body.classList.toggle("playing", !audio.paused);
-  icon($("#play"), audio.paused ? "play" : "pause");
-  $("#play").title = audio.paused ? "Слушать" : "Пауза";
-};
-audio.onplaying = () => {
-  recent = [current(), ...without(recent, current())].slice(0, 60);
-  save("history", recent);
-};
-audio.onended = $("#next").onclick = () => step(1);
-$("#prev").onclick = () =>
-  audio.currentTime > 4 ? (audio.currentTime = 0) : step(-1);
-audio.ontimeupdate = audio.ondurationchange = updateTime;
+$("#play").onclick = () =>
+  active.want || !audio.paused ? pauseDeck() : play();
+function bindAudio() {
+  const bound = audio;
+  const refresh = () => {
+    if (bound === audio && typeof window.refreshPlayer === "function")
+      window.refreshPlayer();
+  };
+  for (const event of ["playing", "play", "pause", "loadedmetadata"])
+    bound.addEventListener(event, refresh);
+  bound.onwaiting = () => loading(active.want);
+  audio.onpause = audio.onplay = () => {
+    document.body.classList.toggle("playing", !audio.paused);
+    if (!audio.paused) active.want = true;
+    else if (audio.readyState >= 2) active.want = false;
+    icon($("#play"), audio.paused ? "play" : "pause");
+    $("#play").title = audio.paused ? "Слушать" : "Пауза";
+  };
+  audio.onplaying = () => {
+    loading(false);
+    prepareNext();
+    recent = [current(), ...without(recent, current())].slice(0, 60);
+    save("history", recent);
+  };
+  audio.onended = $("#next").onclick = () => step(1);
+  $("#prev").onclick = () =>
+    audio.currentTime > 4 ? (audio.currentTime = 0) : step(-1);
+  audio.ontimeupdate = audio.ondurationchange = () => {
+    updateTime();
+    window.refreshProgress?.();
+  };
+}
 $("#timeline input").oninput = (e) => {
   if (audio.duration)
     audio.currentTime = (audio.duration * e.target.value) / 1000;
@@ -329,15 +367,7 @@ $("#more").onclick = () => {
     },
     "heart",
   );
-  if (current().path)
-    button(
-      panel,
-      "Открыть в Audius",
-      () =>
-        window.open("https://audius.co" + current().path, "_blank", "noopener"),
-      "arrow-up-right",
-    );
-  if (queue.length > 1)
+  if (queue.length > 1 && !current().url)
     button(
       panel,
       "Скрыть из миксов",
@@ -354,30 +384,19 @@ $("#more").onclick = () => {
   button(panel, "Очередь", showQueue, "list-music");
 };
 $("#add").onclick = () => $("#files").click();
-$("#files").onchange = (e) => {
-  const files = Array.from(e.target.files, (f) => {
-    const url = URL.createObjectURL(f);
-    return { url, id: url, title: f.name, artist: "С устройства" };
-  });
-  if (files.length) {
-    local.push(...files);
-    choose(files);
-  }
-  e.target.value = "";
-};
 document.onkeydown = (e) => {
   if (!dialog.open && e.code === "Space" && e.target === document.body) {
     e.preventDefault();
     $("#play").click();
   }
 };
-audio.preload = "none";
+
 rotate(0);
 load(false);
 if ("mediaSession" in navigator) {
   const actions = {
     play,
-    pause: () => audio.pause(),
+    pause: pauseDeck,
     nexttrack: () => step(1),
     previoustrack: () => step(-1),
     seekto: (e) => {

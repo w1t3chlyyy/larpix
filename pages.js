@@ -10,40 +10,6 @@ function node(root, tag, cls = "", label = "") {
   root.append(el);
   return el;
 }
-function external(root, label, href) {
-  const link = node(root, "a", "link", label + " ↗");
-  link.href = href;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-}
-function embed(t) {
-  audio.pause();
-  openPanel("Слушать");
-  panel.querySelector("h2").textContent = t.title;
-  if (t.apple && t.preview) {
-    const promo = node(panel, "div", "promo");
-    picture(node(promo, "img"), t);
-    node(promo, "div", "", t.artist);
-    node(promo, "small", "", "Фрагмент предоставлен Apple Music");
-    const clip = node(promo, "audio");
-    clip.controls = true;
-    clip.controlsList = "nodownload";
-    clip.src = t.preview;
-    clip.play().catch(() => {});
-    external(promo, "Слушать в Apple Music", t.href);
-    return;
-  }
-  const iframe = node(panel, "iframe");
-  iframe.title = t.title;
-  iframe.allow = "autoplay; encrypted-media; fullscreen";
-  iframe.height = t.apple ? 175 : t.video ? 260 : 180;
-  iframe.src = t.embed;
-  external(panel, "Открыть в " + t.service, t.href);
-}
-dialog.addEventListener("close", () => {
-  panel.querySelector("audio")?.pause();
-  panel.querySelector(".promo,iframe")?.remove();
-});
 function toggleLike(t) {
   likes = has(likes, t) ? without(likes, t) : [t, ...likes];
   save("likes", likes);
@@ -55,14 +21,10 @@ function trackGrid(parent, tracks, mode, all = tracks) {
   tracks.forEach((t, i) => {
     const row = node(grid, "div", "song");
     row.dataset.track = t.id;
-    const b = button(row, t.title, () =>
-      t.embed
-        ? embed(t)
-        : choose(
-            all.filter((v) => !v.embed),
-            tracks.slice(0, i).filter((v) => !v.embed).length,
-          ),
-    );
+    const b = button(row, t.title, () => choose(all, i));
+    b.onpointerenter = () => {
+      if (!t.url && !navigator.connection?.saveData) fetchTrack(t.id);
+    };
     b.replaceChildren();
     const img = node(b, "img");
     img.alt = "";
@@ -81,7 +43,9 @@ function trackGrid(parent, tracks, mode, all = tracks) {
     } else {
       const like = button(row, "Нравится", () => toggleLike(t), "heart", true);
       like.classList.add("heart");
-      if (!t.embed) {
+      if (mode === "local")
+        button(row, "Убрать из коллекции", () => removeFile(t), "x", true);
+      else {
         const add = button(
           row,
           "В очередь",
@@ -99,12 +63,7 @@ function trackGrid(parent, tracks, mode, all = tracks) {
         add.classList.add("enqueue");
       }
     }
-    node(
-      row,
-      "span",
-      "duration",
-      t.apple ? "Превью" : t.duration ? clock(t.duration) : "—",
-    );
+    node(row, "span", "duration", t.duration ? clock(t.duration) : "—");
   });
   paint();
 }
@@ -138,9 +97,8 @@ function sync() {
   if (!collection.hidden) library();
   else paint();
 }
-for (const e of ["play", "pause", "playing", "loadedmetadata", "emptied"])
-  audio.addEventListener(e, sync);
-audio.addEventListener("timeupdate", progress);
+window.refreshPlayer = sync;
+window.refreshProgress = progress;
 $("#mini input").oninput = (e) => {
   if (audio.duration)
     audio.currentTime = (audio.duration * e.target.value) / 1000;
@@ -178,7 +136,7 @@ function block(root, title, art, list, mode, empty) {
           ? "трека"
           : "треков"),
   );
-  const playable = list.filter((t) => !t.embed);
+  const playable = list;
   if (mode !== "hidden" && playable.length)
     button(heading, "Слушать", () => choose(playable), "play", true);
   if (list.length > 8)
@@ -233,45 +191,10 @@ function library() {
     collection,
     "small",
     "",
-    "Файлы с устройства доступны до обновления страницы.",
+    "Файлы хранятся в этом браузере. Очистка данных сайта удалит сохранённые копии.",
   );
   if (hidden.length)
     block(collection, "Скрытые", "heart-off", hidden, "hidden");
-}
-function fromLink(q) {
-  let u;
-  try {
-    u = new URL(q);
-  } catch {
-    return;
-  }
-  if (!["https:", "http:"].includes(u.protocol)) return;
-  const host = u.hostname.replace(/^(www|m)\./, "");
-  const id =
-    host === "youtu.be"
-      ? u.pathname.slice(1)
-      : host === "youtube.com" || host === "music.youtube.com"
-        ? u.searchParams.get("v") ||
-          u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1]
-        : "";
-  if (/^[\w-]{11}$/.test(id))
-    return {
-      video: true,
-      title: "YouTube",
-      service: "YouTube",
-      href: u.href,
-      embed: "https://www.youtube-nocookie.com/embed/" + id,
-    };
-  if (host === "soundcloud.com" && u.pathname.split("/").length >= 3)
-    return {
-      title: "SoundCloud",
-      service: "SoundCloud",
-      href: u.href,
-      embed:
-        "https://w.soundcloud.com/player/?url=" +
-        encodeURIComponent(u.href) +
-        "&color=%2358efdc",
-    };
 }
 const results = $("#results"),
   sources = $("#sources");
@@ -282,15 +205,10 @@ function search() {
     query = encodeURIComponent(q);
   clearTimeout(searchTimer);
   controller?.abort();
+  controller = null;
   sources.replaceChildren();
   results.replaceChildren();
   if (!q) {
-    node(
-      sources,
-      "small",
-      "",
-      "Можно вставить ссылку на YouTube или SoundCloud",
-    );
     const rail = node(results, "div", "genres");
     names.forEach((name, i) => {
       const b = button(rail, name, () => {
@@ -305,143 +223,93 @@ function search() {
     block(results, "В тренде", "0.png", mixes[0].slice(0, 8));
     return;
   }
-  const link = fromLink(q);
-  if (link) {
-    button(sources, "Открыть плеер " + link.service, () => embed(link), "play");
-    external(sources, link.service, link.href);
+  const clean = (s) =>
+    s
+      .toLowerCase()
+      .replace(/ё/g, "е")
+      .replace(/[^\p{L}\d]+/gu, " ")
+      .trim();
+  const key = clean(lower);
+  if (!key || /^https?:\/\//i.test(q)) {
+    node(sources, "small", "", "Введите название песни или имя исполнителя");
     return;
   }
-  external(
-    sources,
-    "YouTube Music",
-    "https://music.youtube.com/search?q=" + query,
-  );
-  external(
-    sources,
-    "SoundCloud",
-    "https://soundcloud.com/search/sounds?q=" + query,
-  );
+  const words = key.split(" ");
+  function score(t) {
+    const artist = clean(t.artist),
+      title = clean(t.title),
+      full = artist + " " + title;
+    if (title === key || artist === key || full === key) return 5;
+    if ((" " + full + " ").includes(" " + key + " ")) return 4;
+    if (words.every((w) => full.split(" ").includes(w))) return 3;
+    if (words.every((w) => full.split(" ").some((part) => part.startsWith(w))))
+      return 2;
+    return 0;
+  }
   const known = [
     ...new Map(
-      [...local, ...likes, ...recent, ...mixes.flat()]
-        .filter(
-          (t) =>
-            !t.embed &&
-            (t.title + " " + t.artist).toLowerCase().includes(lower),
-        )
-        .map((t) => [t.id, t]),
+      [...mixes.flat(), ...recent, ...likes, ...local].map((t) => [t.id, t]),
     ).values(),
-  ];
-  const tabs = node(results, "div", "tabs");
-  const full = node(results, "div", "group"),
-    apple = node(results, "div", "group");
-  ["Все", "Полные треки", "Apple Music"].forEach((title, index) => {
-    const tab = button(tabs, title, () => {
-      full.hidden = index === 2;
-      apple.hidden = index === 1;
-      for (const el of tabs.children) el.classList.toggle("chosen", el === tab);
-    });
-    tab.classList.toggle("chosen", !index);
-  });
-  node(full, "h3", "", "Полные треки");
-  const msg = node(full, "small", "", "Поиск в Audius…"),
-    box = node(full, "div");
-  trackGrid(box, known);
-  node(apple, "h3", "", "Apple Music");
-  const info = node(apple, "small", "", "Поиск фрагментов…");
-  controller = new AbortController();
-  const { signal } = controller;
-  async function fetchTracks(url, callback, label) {
-    try {
-      const res = await fetch(url, { signal });
-      if (!res.ok) throw Error();
-      const data = await res.json();
-      if (!signal.aborted) callback(data);
-    } catch {
-      if (!signal.aborted) label.textContent = "Сервис временно недоступен";
+  ].filter(score);
+  const box = node(results, "div", "group"),
+    msg = node(box, "h3", "", "Ищем…"),
+    grid = node(box, "div");
+  const render = (found = [], error = false) => {
+    const all = [
+      ...new Map([...known, ...found].map((t) => [t.id, t])).values(),
+    ].sort((a, b) => score(b) - score(a));
+    grid.replaceChildren();
+    if (all.length) {
+      msg.textContent = score(all[0]) > 2 ? "Треки" : "Похожие названия";
+      trackGrid(grid, all);
+    } else {
+      msg.textContent = error ? "Каталог не ответил" : "Ничего не найдено";
+      node(
+        grid,
+        "small",
+        "",
+        error
+          ? "Проверьте соединение или повторите поиск."
+          : "Попробуйте другое написание или добавьте файл с устройства.",
+      );
+      button(
+        grid,
+        error ? "Повторить поиск" : "Добавить файл",
+        () => (error ? search() : $("#files").click()),
+        error ? "search" : "plus",
+      ).className = "empty";
     }
-  }
-  searchTimer = setTimeout(() => {
-    const request = controller;
-    const timeout = setTimeout(() => {
-      request.abort();
-      for (const el of [msg, info])
-        if (el.textContent.startsWith("Поиск"))
-          el.textContent = "Сервис не ответил вовремя";
-    }, 15000);
-    Promise.all([
-      fetchTracks(
-        api + "search?query=" + query + "&limit=30",
-        ({ data }) => {
-          const found = data
-            .filter(
-              (t) => t.is_streamable && !t.is_stream_gated && !has(known, t),
-            )
-            .map((t) => ({
-              id: t.id,
-              title: t.title,
-              artist: t.user.name,
-              cover: t.artwork?.["480x480"],
-              duration: t.duration,
-              path: t.permalink,
-            }));
-          const rank = (t) => {
-            const name = t.title.toLowerCase(),
-              artist = t.artist.toLowerCase();
-            if (name === lower || artist === lower) return 3;
-            if (
-              (artist + " " + name).includes(lower) ||
-              (name + " " + artist).includes(lower)
-            )
-              return 2;
-            return lower
-              .split(/\s+/)
-              .every((k) => (name + " " + artist).includes(k))
-              ? 1
-              : 0;
-          };
-          const all = [...known, ...found].sort((a, b) => rank(b) - rank(a));
-          if (!all.length || !rank(all[0])) results.insertBefore(apple, full);
-          msg.textContent = all.length
-            ? "Audius и ваша музыка · " + all.length
-            : "Совпадений в Audius и вашей музыке нет";
-          box.replaceChildren();
-          trackGrid(box, all);
-        },
-        msg,
-      ),
-      fetchTracks(
-        "https://itunes.apple.com/search?term=" +
-          query +
-          "&country=us&entity=song&limit=10",
-        (data) => {
-          const list = data.results
-            .filter((t) =>
-              t.trackViewUrl?.startsWith("https://music.apple.com/"),
-            )
-            .map((t) => ({
-              id: "apple-" + t.trackId,
-              title: t.trackName,
-              artist: t.artistName,
-              apple: true,
-              preview: t.previewUrl,
-              service: "Apple Music",
-              cover: t.artworkUrl100,
-              href: t.trackViewUrl,
-              embed: t.trackViewUrl.replace(
-                "music.apple.com",
-                "embed.music.apple.com",
-              ),
-            }));
-          info.textContent = list.length
-            ? "Фрагменты в плеере Apple Music. Для полной версии может потребоваться подписка."
-            : "Ничего не найдено";
-          trackGrid(apple, list);
-        },
-        info,
-      ),
-    ]).finally(() => clearTimeout(timeout));
-  }, 350);
+  };
+  if (known.length) render();
+  controller = new AbortController();
+  const currentRequest = controller;
+  searchTimer = setTimeout(async () => {
+    const timeout = setTimeout(() => currentRequest.abort(), 9000);
+    try {
+      const res = await fetch(api + "search?query=" + query + "&limit=60", {
+        signal: currentRequest.signal,
+      });
+      if (!res.ok) throw Error();
+      const { data } = await res.json();
+      if (currentRequest !== controller) return;
+      render(
+        data
+          .filter((t) => t.is_streamable && !t.is_stream_gated)
+          .map((t) => ({
+            id: t.id,
+            title: t.title,
+            artist: t.user.name,
+            cover: t.artwork?.["480x480"],
+            duration: t.duration,
+          }))
+          .filter(score),
+      );
+    } catch {
+      if (controller === currentRequest) render([], true);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }, 250);
 }
 field.oninput = search;
 function route() {

@@ -276,7 +276,7 @@ section {
   min-width: 0;
   text-align: center;
 }
-.meta a,
+.meta .artist,
 h1 {
   display: block;
   text-overflow: ellipsis;
@@ -513,17 +513,6 @@ output {
 }
 [hidden] {
   display: none !important;
-}
-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: -1;
-}
-.browsing canvas {
-  opacity: 0.29;
 }
 .browsing header {
   position: sticky;
@@ -835,40 +824,137 @@ output {
     width: 72px;
   }
 }
-.tabs {
-  display: flex;
-  gap: 8px;
-  margin-top: 24px;
+.artist {
+  color: #c4d0ce;
 }
-.tabs button {
-  padding: 0 17px;
-  background: #ffffff0c;
-  border-radius: 30px;
-  font-size: 14px;
+#aura {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+  transition: opacity 0.6s;
 }
-.tabs button.chosen {
-  color: #041817;
-  background: var(--mint);
+#aura div {
+  position: absolute;
+  left: 70%;
+  top: 37%;
+  width: min(63vw, 99vh);
+  aspect-ratio: 1;
+  transform: translate(calc(-50% + var(--x, 0%)), calc(-50% + var(--y, 0%)));
+  transition: transform 1.6s ease-out;
+  filter: blur(clamp(22px, 3vw, 65px));
+  opacity: 0.76;
 }
-.promo {
-  display: grid;
-  text-align: center;
-  gap: 12px;
+#aura b {
+  position: absolute;
+  inset: 16% 12% 14% 20%;
+  background: #008478;
+  animation: flow 16s ease-in-out infinite alternate;
+  box-shadow: 0 0 90px #00ad98;
 }
-.promo img {
-  width: 130px;
-  border-radius: 18px;
-  margin: auto;
+#aura b:nth-child(2) {
+  inset: 15% 21% 23% 12%;
+  background: #03d9bc;
+  animation-delay: -10s;
+  animation-duration: 13s;
 }
-.promo audio {
-  width: 100%;
+#aura b:last-child {
+  inset: 22% 25% 24% 27%;
+  background: #95fff0;
+  animation-delay: -6s;
+  animation-duration: 9s;
 }
-.promo a {
-  padding: 12px;
+#aura.still b {
+  animation-play-state: paused;
 }
-@media (max-width: 460px) {
-  .tabs button {
-    font-size: 12px;
-    padding: 0 10px;
+.browsing #aura {
+  opacity: 0.16;
+}
+.playing #aura div {
+  opacity: 0.94;
+}
+@keyframes flow {
+  0% {
+    border-radius: 72% 28% 39% 61% / 30% 46% 54% 70%;
+    transform: rotate(-28deg) scale(0.92, 1.15);
+  }
+  47% {
+    border-radius: 42% 58% 77% 23% / 63% 27% 73% 37%;
+    transform: rotate(39deg) scale(1.2, 0.86);
+  }
+  100% {
+    border-radius: 36% 64% 23% 77% / 32% 66% 34% 68%;
+    transform: rotate(123deg) scale(0.96, 1.05);
+  }
+}
+.loading :is(#play, #toggle) {
+  position: relative;
+}
+.loading :is(#play, #toggle):after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid #45e8d035;
+  border-top-color: var(--mint);
+  border-radius: 50%;
+  animation: spin 0.85s linear infinite;
+}
+#tools button:last-child {
+  width: 65px;
+  justify-content: end;
+}
+#results .empty {
+  margin-top: 18px;
+}
+@media (max-width: 850px) {
+  #aura div {
+    left: 50%;
+    width: min(120vw, 70vh);
+    top: 37%;
+  }
+}
+#aura div {
+  filter: blur(clamp(12px, 1.65vw, 30px));
+}
+#aura b:first-child {
+  inset: 21% 10% 25% 16%;
+  background: #01685f;
+  box-shadow: 0 0 110px #00ad98;
+}
+#aura b:nth-child(2) {
+  inset: 14% 9% 17% 9%;
+  background: #09bca9;
+  clip-path: polygon(
+    5% 34%,
+    35% 26%,
+    40% 4%,
+    58% 7%,
+    65% 24%,
+    87% 25%,
+    98% 53%,
+    74% 70%,
+    81% 97%,
+    47% 84%,
+    28% 99%,
+    22% 70%,
+    4% 60%
+  );
+}
+#aura b:last-child {
+  inset: 29% 32% 34% 21%;
+  background: #91fff1;
+  box-shadow:
+    -60px 65px 20px #35edce,
+    75px -45px 20px #43e4cf;
+}
+#aura {
+  mask: linear-gradient(transparent, #000 18%, #000 65%, transparent 94%);
+}
+@media (max-width: 850px) {
+  #aura b:last-child {
+    box-shadow:
+      -30px 42px 24px #35edce,
+      45px -25px 30px #43e4cf;
   }
 }
