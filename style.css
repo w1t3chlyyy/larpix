@@ -843,13 +843,15 @@ output {
   aspect-ratio: 1;
   transform: translate(calc(-50% + var(--x, 0%)), calc(-50% + var(--y, 0%)));
   transition: transform 1.6s ease-out;
-  filter: blur(clamp(22px, 3vw, 65px));
+
   opacity: 0.76;
 }
 #aura b {
   position: absolute;
   inset: 16% 12% 14% 20%;
   background: #008478;
+  border-radius: 72% 28% 39% 61% / 30% 46% 54% 70%;
+  will-change: transform;
   animation: flow 16s ease-in-out infinite alternate;
   box-shadow: 0 0 90px #00ad98;
 }
@@ -865,6 +867,7 @@ output {
   animation-delay: -6s;
   animation-duration: 9s;
 }
+.browsing #aura b,
 #aura.still b {
   animation-play-state: paused;
 }
@@ -876,15 +879,12 @@ output {
 }
 @keyframes flow {
   0% {
-    border-radius: 72% 28% 39% 61% / 30% 46% 54% 70%;
     transform: rotate(-28deg) scale(0.92, 1.15);
   }
   47% {
-    border-radius: 42% 58% 77% 23% / 63% 27% 73% 37%;
     transform: rotate(39deg) scale(1.2, 0.86);
   }
   100% {
-    border-radius: 36% 64% 23% 77% / 32% 66% 34% 68%;
     transform: rotate(123deg) scale(0.96, 1.05);
   }
 }

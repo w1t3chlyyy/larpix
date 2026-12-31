@@ -54,6 +54,7 @@ function deckFor(track) {
     deck.offset = el.currentTime || deck.offset;
     const url = deck.urls.shift();
     if (!url) {
+      el.pause();
       deck.failed = true;
       deck.want = false;
       if (active === deck) {
@@ -67,10 +68,21 @@ function deckFor(track) {
       deck.timer = setTimeout(nextSource, 4500);
     if (deck.want) startDeck(deck);
   }
-  el.onerror = nextSource;
-  el.oncanplay = () => clearTimeout(deck.timer);
-  el.onloadedmetadata = () => {
+  deck.watch = () => {
     clearTimeout(deck.timer);
+    if (!deck.want || deck.dead || !deck.urls || deck.failed) return;
+    const position = el.currentTime;
+    deck.timer = setTimeout(() => {
+      if (deck.want && !deck.dead && el.currentTime <= position + 0.02)
+        nextSource();
+    }, 3500);
+  };
+  el.onerror = nextSource;
+  el.oncanplay = () => {
+    if (!deck.want) clearTimeout(deck.timer);
+  };
+  el.onloadedmetadata = () => {
+    if (!deck.want) clearTimeout(deck.timer);
     if (deck.offset) el.currentTime = deck.offset;
   };
   const init = (urls) => {
@@ -92,6 +104,7 @@ function startDeck(deck) {
   deck.want = true;
   loading(deck.el.readyState < 3);
   if (!deck.el.src) return;
+  deck.watch();
   deck.el.play().catch((e) => {
     if (e.name === "NotAllowedError" && deck === active) {
       deck.want = false;

@@ -221,6 +221,7 @@ function play() {
 }
 function pauseDeck() {
   active.want = false;
+  clearTimeout(active.timer);
   audio.pause();
   loading(false);
 }
@@ -238,7 +239,10 @@ function bindAudio() {
   };
   for (const event of ["playing", "play", "pause", "loadedmetadata"])
     bound.addEventListener(event, refresh);
-  bound.onwaiting = () => loading(active.want);
+  bound.onwaiting = () => {
+    loading(active.want);
+    active.watch();
+  };
   audio.onpause = audio.onplay = () => {
     document.body.classList.toggle("playing", !audio.paused);
     if (!audio.paused) active.want = true;
@@ -247,6 +251,7 @@ function bindAudio() {
     $("#play").title = audio.paused ? "Слушать" : "Пауза";
   };
   audio.onplaying = () => {
+    clearTimeout(active.timer);
     loading(false);
     prepareNext();
     recent = [current(), ...without(recent, current())].slice(0, 60);
