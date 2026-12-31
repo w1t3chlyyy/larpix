@@ -9,6 +9,7 @@
     href="manifest.json"
   /><link rel="apple-touch-icon" href="icon.png" />
   <body>
+    <canvas aria-hidden="true"></canvas>
     <header>
       <strong
         ><svg
@@ -84,8 +85,43 @@
       <article></article>
     </dialog>
     <input hidden id="files" type="file" accept="audio/*" multiple />
+    <div id="pages" hidden>
+      <div id="collection" hidden></div>
+      <div id="find" hidden>
+        <h2>Поиск</h2>
+        <label id="field"
+          ><i data-i="search"></i
+          ><input
+            type="search"
+            autocomplete="off"
+            placeholder="Трек, артист или ссылка"
+            aria-label="Поиск музыки"
+        /></label>
+        <div id="sources"></div>
+        <div id="results" aria-live="polite"></div>
+      </div>
+    </div>
+    <div id="mini" hidden>
+      <button id="back" title="Открыть плеер">
+        <img alt="" /><span></span>
+      </button>
+      <button id="favorite" title="Нравится" data-i="heart"></button>
+      <button id="previous" title="Назад" data-i="skip-back"></button>
+      <button id="toggle" title="Слушать" data-i="play"></button>
+      <button id="forward" title="Далее" data-i="skip-forward"></button>
+      <button id="line" title="Очередь" data-i="list-music"></button>
+      <input
+        type="range"
+        aria-label="Позиция трека"
+        min="0"
+        max="1000"
+        value="0"
+      />
+    </div>
     <output hidden></output>
     <script src="catalog.js"></script>
     <script src="app.js"></script>
+    <script src="pages.js"></script>
+    <script src="waves.js"></script>
   </body>
 </html>

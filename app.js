@@ -23,8 +23,7 @@ let mix = 0,
   queue = saved("queue"),
   pos = 0,
   timer,
-  searchTimer,
-  searchRequest;
+  searchTimer;
 if (!queue.length) queue = mixes[0].filter(allowed);
 if (!queue.length) queue = mixes.flat().filter(allowed).slice(0, 14);
 if (!queue.length) {
@@ -154,8 +153,8 @@ function picture(img, t) {
 function updateTime() {
   const total = audio.duration || current().duration || 0;
   const p = total ? audio.currentTime / total : 0;
-  $("time").textContent = clock(audio.currentTime);
-  $("time:last-child").textContent = clock(total);
+  $("#timeline time").textContent = clock(audio.currentTime);
+  $("#timeline time:last-child").textContent = clock(total);
   const slider = $("#timeline input");
   slider.value = p * 1000;
   slider.style.setProperty("--p", p * 100 + "%");
@@ -354,33 +353,6 @@ $("#more").onclick = () => {
     );
   button(panel, "Очередь", showQueue, "list-music");
 };
-$("#library").onclick = () => {
-  openPanel("Коллекция");
-  button(
-    panel,
-    "Избранное · " + likes.length,
-    () => list("Избранное", likes),
-    "heart",
-  );
-  button(panel, "Недавно слушали", () => list("История", recent), "history");
-  button(
-    panel,
-    "Скрытые · " + hidden.length,
-    () => list("Скрытые", hidden, "hidden"),
-    "heart-off",
-  );
-  button(
-    panel,
-    "Файлы · " + local.length,
-    () => list("Моя музыка", local),
-    "music-2",
-  );
-  button(panel, "Добавить с устройства", () => $("#files").click(), "upload");
-  const note = document.createElement("small");
-  note.textContent =
-    "Музыка с устройства доступна до перезагрузки. История и лайки Audius сохраняются в браузере.";
-  panel.append(note);
-};
 $("#add").onclick = () => $("#files").click();
 $("#files").onchange = (e) => {
   const files = Array.from(e.target.files, (f) => {
@@ -392,65 +364,6 @@ $("#files").onchange = (e) => {
     choose(files);
   }
   e.target.value = "";
-};
-$("#search").onclick = () => {
-  openPanel("Поиск");
-  const input = document.createElement("input"),
-    box = document.createElement("div"),
-    hint = document.createElement("small");
-  input.placeholder = "Трек или исполнитель в Audius";
-  input.type = "search";
-  panel.append(input, hint, box);
-  input.focus();
-  input.oninput = () => {
-    clearTimeout(searchTimer);
-    searchRequest?.abort();
-    const q = input.value.trim().toLowerCase();
-    const known = [...local, ...mixes.flat()].filter((t) =>
-      (t.title + " " + t.artist).toLowerCase().includes(q),
-    );
-    rows(box, known.slice(0, 12));
-    hint.textContent = "";
-    if (!q) return;
-    hint.textContent = "Ищем в Audius…";
-    searchTimer = setTimeout(async () => {
-      const controller = new AbortController();
-      searchRequest = controller;
-      const timeout = setTimeout(() => controller.abort(), 12000);
-      try {
-        const res = await fetch(
-          api + "search?query=" + encodeURIComponent(q) + "&limit=30",
-          { signal: controller.signal },
-        );
-        if (!res.ok) throw Error();
-        const { data } = await res.json();
-        const found = data
-          .filter(
-            (t) => t.is_streamable && !t.is_stream_gated && !has(known, t),
-          )
-          .map((t) => ({
-            id: t.id,
-            title: t.title,
-            artist: t.user.name,
-            cover: t.artwork?.["480x480"],
-            duration: t.duration,
-            path: t.permalink,
-          }));
-        if (searchRequest !== controller) return;
-        const result = [...known, ...found];
-        hint.textContent = result.length ? "" : "Ничего не найдено";
-        rows(box, result);
-        if (!result.length) box.replaceChildren();
-      } catch {
-        if (searchRequest === controller)
-          hint.textContent =
-            "Audius недоступен. Показаны локальные совпадения.";
-      } finally {
-        clearTimeout(timeout);
-      }
-    }, 380);
-  };
-  input.oninput();
 };
 document.onkeydown = (e) => {
   if (!dialog.open && e.code === "Space" && e.target === document.body) {
