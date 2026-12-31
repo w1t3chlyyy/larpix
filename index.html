@@ -1,0 +1,24 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Larpix — Музыка</title>
+<link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<body>
+<header><svg viewBox="0 0 54 50" width="50" stroke="var(--mint)" stroke-width="7" stroke-linecap="round"><path d="M5 27v-4m10 14V13m11 32V5m11 30V15m10 13v-6" transform="translate(6) skewX(-13)"/></svg>Larpix</header>
+<nav></nav><aside></aside>
+<main>
+<div id="glow"></div>
+<button id="settings"><i data-i="sliders-horizontal"></i>Настроить волну</button>
+<h1>Моя волна</h1>
+<div id="cover"><b>N O R T H</b></div>
+<section>
+<button title="Звук" id="sound" data-i="volume-2"></button>
+<button title="Не рекомендовать" id="ban" data-i="heart-off"></button>
+<div id="track"><span></span><input type="range" min="0" max="1000" value="0" aria-label="Позиция"></div>
+<button title="Мне нравится" id="like" data-i="heart"></button>
+<button title="Ещё" id="more" data-i="ellipsis"></button>
+</section>
+<footer><button title="Предыдущий" id="prev" data-i="skip-back"></button><button title="Воспроизвести" id="play" data-i="play"></button><button title="Следующий" id="next" data-i="skip-forward"></button></footer>
+<button id="queue"><i data-i="list-music"></i> Очередь</button>
+</main>
+<button id="profile" title="Профиль">L</button>
+<dialog><button title="Закрыть" id="close" data-i="x"></button><article></article></dialog>
+<input hidden id="files" type="file" accept="audio/*" multiple>
+<script src="app.js"></script></body></html>
