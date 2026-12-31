@@ -1,24 +1,91 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Larpix — Музыка</title>
-<link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
-<body>
-<header><svg viewBox="0 0 54 50" width="50" stroke="var(--mint)" stroke-width="7" stroke-linecap="round"><path d="M5 27v-4m10 14V13m11 32V5m11 30V15m10 13v-6" transform="translate(6) skewX(-13)"/></svg>Larpix</header>
-<nav></nav><aside></aside>
-<main>
-<div id="glow"></div>
-<button id="settings"><i data-i="sliders-horizontal"></i>Настроить волну</button>
-<h1>Моя волна</h1>
-<div id="cover"><b>N O R T H</b></div>
-<section>
-<button title="Звук" id="sound" data-i="volume-2"></button>
-<button title="Не рекомендовать" id="ban" data-i="heart-off"></button>
-<div id="track"><span></span><input type="range" min="0" max="1000" value="0" aria-label="Позиция"></div>
-<button title="Мне нравится" id="like" data-i="heart"></button>
-<button title="Ещё" id="more" data-i="ellipsis"></button>
-</section>
-<footer><button title="Предыдущий" id="prev" data-i="skip-back"></button><button title="Воспроизвести" id="play" data-i="play"></button><button title="Следующий" id="next" data-i="skip-forward"></button></footer>
-<button id="queue"><i data-i="list-music"></i> Очередь</button>
-</main>
-<button id="profile" title="Профиль">L</button>
-<dialog><button title="Закрыть" id="close" data-i="x"></button><article></article></dialog>
-<input hidden id="files" type="file" accept="audio/*" multiple>
-<script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>Larpix — Музыка</title>
+  <link rel="stylesheet" href="style.css" /><link
+    rel="manifest"
+    href="manifest.json"
+  /><link rel="apple-touch-icon" href="icon.png" />
+  <body>
+    <header>
+      <strong
+        ><svg
+          viewBox="0 0 54 50"
+          width="50"
+          stroke="var(--mint)"
+          stroke-width="7"
+          stroke-linecap="round"
+        >
+          <path
+            d="M5 27v-4m10 14V13m11 32V5m11 30V15m10 13v-6"
+            transform="translate(6) skewX(-13)"
+          /></svg
+        >Larpix</strong
+      >
+      <nav>
+        <button id="home"><i data-i="disc-3"></i>Миксы</button
+        ><button id="search"><i data-i="search"></i>Поиск</button
+        ><button id="library"><i data-i="library"></i>Коллекция</button>
+      </nav>
+      <button id="add" title="Добавить файлы">
+        <i data-i="plus"></i><span>Моя музыка</span>
+      </button>
+    </header>
+    <main>
+      <aside>
+        <button id="up" title="Выше" data-i="chevron-up"></button>
+        <div id="rail"></div>
+        <button id="down" title="Ниже" data-i="chevron-down"></button>
+      </aside>
+      <section>
+        <div id="station">
+          <i data-i="audio-lines"></i><span>В тренде</span>
+        </div>
+        <div id="album">
+          <div id="disc"></div>
+          <img id="cover" alt="Обложка" />
+        </div>
+        <div class="meta">
+          <button id="like" data-i="heart" title="Нравится"></button>
+          <div>
+            <h1>Larpix</h1>
+            <a target="_blank" rel="noopener"></a>
+          </div>
+          <button id="more" data-i="ellipsis" title="Действия"></button>
+        </div>
+        <div id="timeline">
+          <time>0:00</time
+          ><input
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+            aria-label="Перемотка"
+          /><time>0:00</time>
+        </div>
+        <footer>
+          <button id="shuffle" title="Перемешать" data-i="shuffle"></button
+          ><button id="prev" title="Назад" data-i="skip-back"></button
+          ><button id="play" title="Слушать" data-i="play"></button
+          ><button id="next" title="Далее" data-i="skip-forward"></button
+          ><button id="repeat" title="Повтор трека" data-i="repeat"></button>
+        </footer>
+        <div id="tools">
+          <button id="sound" title="Звук" data-i="volume-2"></button
+          ><button id="queue"><i data-i="list-music"></i>Очередь</button
+          ><a href="https://audius.co" target="_blank">Audius ↗</a>
+        </div>
+      </section>
+    </main>
+    <dialog>
+      <button title="Закрыть" id="close" data-i="x"></button>
+      <article></article>
+    </dialog>
+    <input hidden id="files" type="file" accept="audio/*" multiple />
+    <output hidden></output>
+    <script src="catalog.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
